@@ -152,8 +152,9 @@ fully validated.
 
 ## Stage 1 — Extraction (`action == "extract"`)
 
-The pipeline adaptively sizes large deltas toward roughly 8–10 batches, bounded by
-safe character and chunk limits. `action.json` exposes the selected policy under
+The pipeline packs small and medium deltas into as few agent calls as safely
+possible. Large deltas adapt toward roughly 8–10 batches, bounded by safe
+character and chunk limits. `action.json` exposes the selected policy under
 `batching` and includes:
 
 - `batches`: **only missing or invalid batches** to run. Each has `input`,

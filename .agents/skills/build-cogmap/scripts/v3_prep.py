@@ -215,14 +215,15 @@ master={'sources':[{k:s[k] for k in ('id','title','path','kind')} for s in sourc
 # Keep the legacy prep batches useful while sharing the refresh orchestrator's
 # adaptive sizing policy.
 items=[
-    {'chunk_id':c['id'],'order':c['order'],'source':c['source_id'],'heading':c['heading'],'date':c.get('date'),'date_exact':c.get('date_exact',False),'text':c['text']}
+    {'chunk_id':c['id'],'order':c['order'],'source':c['source_id'],'heading':c['heading'],'date':c.get('date'),'text':c['text']}
     for c in sorted(chunks,key=lambda c:c['order'])
 ]
 batches,batch_guidance=batch_items(items)
 
 for old in BATCH_DIR.glob('batch_*.json'): old.unlink()
 for i,b in enumerate(batches):
-    (BATCH_DIR/f'batch_{i:02d}.json').write_text(json.dumps(b,ensure_ascii=False,indent=1),encoding='utf-8')
+    (BATCH_DIR/f'batch_{i:02d}.json').write_text(
+        json.dumps(b,ensure_ascii=False,separators=(',',':')),encoding='utf-8')
 
 print('chunks',len(chunks),'batches',len(batches))
 print('adaptive batch char budget',batch_guidance['selected_batch_chars'])

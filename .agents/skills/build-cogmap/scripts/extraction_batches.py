@@ -6,7 +6,9 @@ import pathlib
 
 
 TARGET_BATCH_COUNT = 9
-MIN_BATCH_CHARS = 26_000
+# Keep small and medium deltas in as few agent calls as safely possible. Larger
+# deltas still grow the budget toward TARGET_BATCH_COUNT, bounded by MAX_BATCH_CHARS.
+MIN_BATCH_CHARS = 200_000
 MAX_BATCH_CHARS = 300_000
 MAX_BATCH_CHUNKS = 250
 MAX_EXTRACTION_CONCURRENCY = 8
@@ -27,7 +29,7 @@ RELATION_FIELDS = {"source", "target", "type", "evidence_chunk_ids", "rationale"
 
 
 def adaptive_batch_char_budget(items):
-    """Choose a bounded budget that targets about nine batches for large deltas."""
+    """Minimize calls for modest deltas and target about nine for large ones."""
     total_chars = sum(len(item.get("text", "")) for item in items)
     budget = math.ceil(total_chars / TARGET_BATCH_COUNT) if total_chars else MIN_BATCH_CHARS
     return min(MAX_BATCH_CHARS, max(MIN_BATCH_CHARS, budget))
@@ -63,7 +65,7 @@ def batch_items(items):
     if current:
         batches.append(current)
     guidance = {
-        "strategy": "adaptive_char_budget",
+        "strategy": "token_efficient_adaptive_char_budget",
         "target_batch_count": TARGET_BATCH_COUNT,
         "selected_batch_chars": budget,
         "min_batch_chars": MIN_BATCH_CHARS,

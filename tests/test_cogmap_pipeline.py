@@ -66,6 +66,19 @@ class CogMapPipelineTests(unittest.TestCase):
             )
         )
 
+    def test_token_efficient_batching_coalesces_medium_deltas(self):
+        items = [
+            {"chunk_id": f"chunk_{index}", "text": "x" * 1000}
+            for index in range(120)
+        ]
+
+        batches, guidance = extraction_batches.batch_items(items)
+
+        self.assertEqual(len(batches), 1)
+        self.assertEqual(
+            guidance["strategy"], "token_efficient_adaptive_char_budget"
+        )
+
     def test_extraction_validation_rejects_encoding_schema_and_provenance_errors(self):
         with tempfile.TemporaryDirectory() as td:
             output = Path(td) / "extract.json"
@@ -173,7 +186,7 @@ class CogMapPipelineTests(unittest.TestCase):
                     f"Entry {index} describes a durable knowledge graph extraction "
                     + "workflow with grounded evidence and reliable resumability. " * 7
                 )
-                for index in range(120)
+                for index in range(520)
             ]
             (sources / "large-notes.txt").write_text(
                 "\n".join(lines), encoding="utf-8"

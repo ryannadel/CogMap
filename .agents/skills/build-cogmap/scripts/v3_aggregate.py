@@ -58,7 +58,8 @@ for k,v in sorted(concepts_raw.items(), key=lambda kv:-len(kv[1]['chunk_ids'])):
                     'aliases':sorted(v['aliases'])[:6],
                     'mentions':len(v['chunk_ids'])})
 
-(STATE/'v3_raw_concepts.json').write_text(json.dumps(raw_out,ensure_ascii=False,indent=1),encoding='utf-8')
+(STATE/'v3_raw_concepts.json').write_text(
+    json.dumps(raw_out,ensure_ascii=False,separators=(',',':')),encoding='utf-8')
 # cache full aggregate (with chunk_ids) for assembly
 cache = {'concepts':{k:{'name':v['name'],'type':(v['types'].most_common(1)[0][0] if v['types'] else 'theme'),
                         'definition':(sorted(v['defs'],key=len)[len(v['defs'])//2] if v['defs'] else ''),

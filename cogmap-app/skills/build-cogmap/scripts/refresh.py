@@ -194,13 +194,15 @@ def write_delta_batches(master, miss_ids):
     for i in miss:
         c = by_id[i]
         items.append({'chunk_id': c['id'], 'order': c['order'], 'source': c['source_id'],
-                      'heading': c['heading'], 'date': c.get('date'),
-                      'date_exact': c.get('date_exact', False), 'text': c['text']})
+                      'heading': c['heading'], 'date': c.get('date'), 'text': c['text']})
     batches, batching = batch_items(items)
     man = {'version': 2, 'batching': batching, 'batches': []}
     for n, b in enumerate(batches):
         inp = DELTA / f'pending_{n:02d}.json'
-        inp.write_text(json.dumps(b, ensure_ascii=False, indent=1), encoding='utf-8')
+        inp.write_text(
+            json.dumps(b, ensure_ascii=False, separators=(',', ':')),
+            encoding='utf-8',
+        )
         chunk_ids = [x['chunk_id'] for x in b]
         man['batches'].append({
             'batch_id': extraction_batch_id(chunk_ids),
@@ -354,7 +356,7 @@ def build_synth_input():
     (STATE / 'v3_synth_input.json').write_text(json.dumps(
         {'concepts': concepts, 'evolves_into': ev, 'enables': en, 'contradictions': con,
          'existing_insight_candidates': cand, 'categories': [c['label'] for c in d['categories']]},
-        ensure_ascii=False, indent=1), encoding='utf-8')
+        ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
 
 # ---------------- main ----------------
 def run_soft(script):
@@ -481,15 +483,17 @@ def main():
                 print('resolution now covers all concepts')
             else:
                 (CACHE).mkdir(exist_ok=True)
-                (CACHE / 'resolve_new_names.json').write_text(json.dumps(uncov, ensure_ascii=False, indent=1), encoding='utf-8')
+                (CACHE / 'resolve_new_names.json').write_text(
+                    json.dumps(uncov, ensure_ascii=False, separators=(',', ':')),
+                    encoding='utf-8',
+                )
                 action('resolve', {'orchestration': {'strategy': 'sequential', 'after': 'extract'},
-                                   'raw_concepts': str(STATE / 'v3_raw_concepts.json'),
-                                   'existing': str(STATE / 'v3_resolved.json'),
-                                   'new_names': str(CACHE / 'resolve_new_names.json'), 'uncovered': len(uncov)},
+                                  'existing': str(STATE / 'v3_resolved.json'),
+                                  'new_names': str(CACHE / 'resolve_new_names.json'), 'uncovered': len(uncov)},
                        f"{len(uncov)} concept name(s) are not yet clustered. Run an Opus resolver agent that\n"
-                       f"assigns every name in v3_raw_concepts.json to exactly one canonical concept in\n"
-                       f"v3_resolved.json (extend it; the {len(uncov)} new names are listed in\n"
-                       f"refresh_cache/resolve_new_names.json). Reuse an existing category string when one\n"
+                       f"assigns each name in refresh_cache/resolve_new_names.json to exactly one canonical\n"
+                       f"concept in v3_resolved.json (extend it; do not reread v3_raw_concepts.json).\n"
+                       f"Reuse an existing category string when one\n"
                        f"fits, else coin a concise thematic category (aim for ~5-10 balanced categories\n"
                        f"overall). Write v3_resolved.json as a JSON object with a top-level 'concepts'\n"
                        f"key: {{\"concepts\": [{{\"canonical\":..., \"category\":..., \"members\":[...]}}, ...]}}\n"
