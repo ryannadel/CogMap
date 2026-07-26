@@ -56,6 +56,23 @@ or dashboard.
 - Outputs a portable HTML artifact with embedded data and no server requirement.
 - Can publish the generated artifact to GitHub Pages for easy sharing.
 
+### Knowledge review inbox
+
+Each generated map opens on a knowledge review inbox that turns the visualization
+into an actionable review queue. It gathers contradictions, open questions,
+low-confidence concepts, and emerging or rising ideas, then orders them by urgency
+so the items most likely to need attention appear first.
+
+Select **Review evidence** to open the item's claims, source excerpts, and
+provenance in the inspector. Items can be marked **Reviewed**, dismissed as noise,
+or reopened later, and the inbox filters make it easy to move between open,
+reviewed, dismissed, and all items.
+
+Review decisions are stored in the browser using stable item IDs. They remain
+available when the same map is regenerated and opened at the same location, without
+changing the source notes or generated data. If browser storage is unavailable,
+the visualization warns that decisions will last only until the page is reloaded.
+
 ## See it in action
 
 A synthetic demo corpus ships inside the skill, but it is isolated from real
