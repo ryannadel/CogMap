@@ -377,14 +377,44 @@ class CogMapPipelineTests(unittest.TestCase):
             self.assertNotIn("2025-04-30", dates)
             self.assertNotIn("2025-04-31", dates)
 
-    def test_demo_refresh_renders_html(self):
+    def test_real_refresh_starts_empty_without_sample_data(self):
         with tempfile.TemporaryDirectory() as td:
             workspace = Path(td) / "cogmap"
 
             result = run_script("refresh.py", None, Path(td), "--no-open")
 
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertIn("mode:    real corpus", result.stdout)
+            self.assertIn("No notes found", result.stdout)
+            self.assertFalse((workspace / "sources" / "sample-notes.txt").exists())
+            self.assertFalse((workspace / "output" / "knowledge-base-viz.html").exists())
+
+    def test_demo_refresh_uses_separate_workspace_and_renders_html(self):
+        with tempfile.TemporaryDirectory() as td:
+            workspace = Path(td) / "cogmap-demo"
+            configured_real_workspace = Path(td) / "configured-real-cogmap"
+            real_sources = configured_real_workspace / "sources"
+            real_sources.mkdir(parents=True)
+            real_note = real_sources / "private-notes.txt"
+            real_note.write_text("This real note must remain untouched.", encoding="utf-8")
+
+            result = run_script(
+                "refresh.py",
+                configured_real_workspace,
+                Path(td),
+                "--demo",
+                "--no-open",
+            )
+
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertIn("mode:    synthetic demo", result.stdout)
+            self.assertIn(f"workspace: {workspace}", result.stdout)
             self.assertIn("DONE.", result.stdout)
+            self.assertEqual(
+                real_note.read_text(encoding="utf-8"),
+                "This real note must remain untouched.",
+            )
+            self.assertFalse((configured_real_workspace / "work").exists())
             html = workspace / "output" / "knowledge-base-viz.html"
             data_path = workspace / "output" / "knowledge-base-viz-data.json"
             self.assertTrue(html.exists(), result.stdout)
@@ -399,6 +429,20 @@ class CogMapPipelineTests(unittest.TestCase):
             self.assertIn("localStorage.setItem(reviewStorageKey()", html_text)
             self.assertIn("window.location.pathname", html_text)
             self.assertIn("Review evidence", html_text)
+
+    def test_real_refresh_rejects_bundled_sample_corpus(self):
+        with tempfile.TemporaryDirectory() as td:
+            workspace = Path(td) / "cogmap"
+            sources = workspace / "sources"
+            sources.mkdir(parents=True)
+            bundled = SKILL_DIR / "assets" / "demo" / "sources" / "sample-notes.txt"
+            (sources / "sample-notes.txt").write_bytes(bundled.read_bytes())
+
+            result = run_script("refresh.py", workspace, None, "--no-open")
+
+            self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+            self.assertIn("real workspace contains the bundled synthetic", result.stdout)
+            self.assertFalse((workspace / "output" / "knowledge-base-viz.html").exists())
 
     def test_publish_remote_parsing_and_url(self):
         cases = [

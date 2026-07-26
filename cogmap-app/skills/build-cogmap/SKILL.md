@@ -35,15 +35,15 @@ Everything else resolves automatically via `scripts/cogmap_paths.py` (using
 build-cogmap/            <- this skill
   SKILL.md
   scripts/               engine: refresh.py + stage scripts
-  assets/demo/           bundled demo corpus + prebuilt artifacts (seed data)
+  assets/demo/           bundled demo corpus + prebuilt artifacts (demo-only)
   requirements.txt
 ```
 
 ## The workspace (where the user's data lives)
 
 Runtime data is written to a **project-local workspace**, never into the skill
-folder. It defaults to `./cogmap` under the current working directory and is
-auto-created + seeded from `assets/demo/` on first run:
+folder. A real run defaults to an empty `./cogmap` under the current working
+directory:
 
 ```
 cogmap/                  <- the workspace (in the user's working dir)
@@ -51,6 +51,11 @@ cogmap/                  <- the workspace (in the user's working dir)
   work/       extractions + resolved + insights + cache (LLM artifacts)
   output/     knowledge-base-viz.html + knowledge-base-viz-data.json  <- deliverable
 ```
+
+The synthetic corpus is never copied into a real workspace. To render it
+explicitly, run `refresh.py --demo --no-open`; this creates and uses a separate
+`./cogmap-demo` workspace. Never add user notes to `cogmap-demo/`, and never copy
+`sample-notes.txt` into `cogmap/sources/`.
 
 Run `refresh.py` from a stable directory (e.g. the user's project root) so the
 `./cogmap` workspace is predictable. On startup `refresh.py` prints the resolved
@@ -87,9 +92,9 @@ When the user wants to add notes, put them in the workspace `sources/` and refre
 - If they give a **path**, copy the file(s) into `<workspace>/sources/`.
 - If they **paste** text, write it to a new `<workspace>/sources/<slug>.md` (or `.txt`).
 - Encourage a date near the top of each note for a chronological timeline.
-- Remove the seeded `sources/sample-notes.txt` once real notes are added (it's a
-  synthetic demo corpus, not user content). Adding real notes also triggers the
-  pipeline's foreign-corpus reset, which clears the demo's resolved/insight files.
+- Use only the user's content in this real workspace. If the exact bundled
+  `sample-notes.txt` is present, the refresh stops instead of generating a mixed
+  graph.
 
 Then run the loop below. See `sources/README.md` in the workspace for the
 user-facing guide.
@@ -110,6 +115,8 @@ PYTHONIOENCODING=utf-8 python <skill>/scripts/refresh.py --with-resolve --with-s
 ```
 
 Flags:
+- `--demo` — render the bundled synthetic corpus in a separate `./cogmap-demo`
+  workspace. This is for product evaluation only, never real note ingestion.
 - `--with-resolve` — on concept-set change, cluster new names into existing/new
   canonical concepts (best quality). Without it, assemble uses a lossless singleton
   fallback (new concepts appear un-merged).
@@ -244,14 +251,12 @@ warning and the branch it pushed so the user can enable Pages manually.
 
 ## Notes
 
-- First run **seeds the workspace** from the bundled demo (`assets/demo/`) and
-  seeds the extraction baseline from whatever extractions already cover the
-  current notes: a fresh install left unchanged is a no-op (renders the demo), but
-  if the user has swapped in their own notes those chunks aren't covered, so
-  extraction is triggered for them.
-- The seeded `sources/sample-notes.txt` + its extractions/resolution/insights are
-  a **synthetic demo** so a fresh install renders immediately. They are replaced
-  the moment the user adds real notes and refreshes.
+- A first real run creates an empty `cogmap/` workspace and exits with instructions
+  until user notes are present.
+- `refresh.py --demo` creates a distinct `cogmap-demo/` workspace seeded from
+  `assets/demo/`. The demo and real corpus never share sources, state, or output.
+- A real refresh rejects the exact bundled `sample-notes.txt` so sample concepts
+  cannot silently leak into a user's graph.
 - Correctness mechanism: `v3_aggregate.py` filters extractions by the current
   chunk IDs, so stale extractions for edited/removed chunks are auto-dropped.
   Chunk IDs are content-only (position-independent), so mid-file edits don't cascade.

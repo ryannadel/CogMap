@@ -12,6 +12,7 @@ agent(s) finish, just run refresh.py again -- it detects the outputs and
 continues. When nothing is left to do it rebuilds the HTML and exits 0.
 
 Flags:
+  --demo          render the synthetic corpus in a separate demo workspace
   --from-onex     re-extract the .onex -> clean text first (best-effort ~66%)
   --with-resolve  re-run entity resolution when the concept set changed
   --with-synth    re-run insight synthesis when the graph changed
@@ -21,8 +22,18 @@ Flags:
                   publish the finished HTML to a GitHub Pages branch
 """
 import json, re, hashlib, pathlib, subprocess, sys, os, time, shutil
+ARGS = set(sys.argv[1:])
+if '--demo' in ARGS:
+    os.environ['COGMAP_DEMO'] = '1'
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from cogmap_paths import WORK, OUTPUT, PIPELINE, load_resolved
+from cogmap_paths import (
+    DEMO_MODE,
+    WORK,
+    OUTPUT,
+    PIPELINE,
+    contains_bundled_sample,
+    load_resolved,
+)
 from extraction_batches import (
     MAX_EXTRACTION_CONCURRENCY,
     batch_items,
@@ -39,7 +50,6 @@ CACHE.mkdir(parents=True, exist_ok=True)
 STATEF = CACHE / 'state.json'
 DATA = ROOT / 'knowledge-base-viz-data.json'
 PY = sys.executable
-ARGS = set(sys.argv[1:])
 
 
 def arg_value(name, default):
@@ -358,8 +368,16 @@ def run_soft(script):
 def main():
     from cogmap_paths import APP, SOURCES
     print('workspace: {}'.format(APP))
+    print('  mode:    {}'.format('synthetic demo' if DEMO_MODE else 'real corpus'))
     print('  sources: {}'.format(SOURCES))
     print('  output:  {}'.format(OUTPUT))
+    if not DEMO_MODE and contains_bundled_sample():
+        print('\nERROR: the real workspace contains the bundled synthetic '
+              '`sample-notes.txt` corpus.\n'
+              'Remove that file before building a real CogMap. To view the sample '
+              'without mixing it with real notes, run `refresh.py --demo --no-open`; '
+              'it uses a separate `cogmap-demo/` workspace.')
+        sys.exit(2)
     if '--from-onex' in ARGS:
         print('extracting .onex -> clean text (best-effort)...')
         r = run_soft('extract_onex.py')

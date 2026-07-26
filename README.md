@@ -58,15 +58,16 @@ or dashboard.
 
 ## See it in action
 
-A synthetic demo corpus ships inside the skill. On first run, CogMap seeds a
-project-local `cogmap/` workspace from that demo and renders:
+A synthetic demo corpus ships inside the skill, but it is isolated from real
+CogMaps. Run the demo explicitly with `refresh.py --demo`; it renders in:
 
 ```text
-cogmap/output/knowledge-base-viz.html
+cogmap-demo/output/knowledge-base-viz.html
 ```
 
 The generated page is fully local: no server, database, or API key is required.
-Replace the demo notes with your own Markdown or text files when you are ready.
+Real runs use a separate, initially empty `cogmap/` workspace, so synthetic
+concepts cannot leak into a user's map.
 
 ## How CogMap uses agents
 

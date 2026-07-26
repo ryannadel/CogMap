@@ -1,7 +1,10 @@
-# Your notes go here
+# Synthetic demo sources
 
-Drop your notes into this `sources/` folder, then ask your agent to
-**"refresh the knowledge base"** (or run `python ../pipeline/refresh.py`).
+This folder belongs only to the explicit CogMap demo. Do not add user notes here.
+Run `refresh.py --demo` to render it in a separate `cogmap-demo/` workspace.
+
+For a real CogMap, put user notes in `cogmap/sources/` and run `refresh.py`
+without `--demo`.
 
 ## Supported formats
 
@@ -29,15 +32,7 @@ current year (override with the `COGMAP_DEFAULT_YEAR` env var; legacy
 `OSLER_DEFAULT_YEAR` is also accepted). If nothing in the
 corpus is dated, the timeline collapses — so add at least a few date anchors.
 
-## Adding notes with your coding agent
-
-You don't have to touch files manually. Just tell the agent, e.g.:
-
-- *"Add these notes to the knowledge base: &lt;paste text&gt;"* — it saves them here and refreshes.
-- *"Import my journal.md into the knowledge base."*
-- *"I have a OneNote export (.onex) — ingest it."* — it runs the `.onex` converter (best-effort ~66%; a clean `.txt`/`.md` export is always better).
-
-## Sample content
+## Demo content
 
 `sample-notes.txt` is a **synthetic demo** (a research journal on urban mobility).
-Delete it and add your own notes when you're ready — then refresh.
+It is not a template or user content and must remain isolated from real CogMaps.
