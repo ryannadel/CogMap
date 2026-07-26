@@ -56,8 +56,7 @@ cogmap-app/                          Claude Code plugin root
 The **engine** (the `scripts/` folder) is immutable and lives in the skill. Your
 **data** lives in a separate, project-local **workspace** so an installed skill
 never writes notes or output into a shared skill directory. The workspace defaults
-to `./cogmap` under the directory you run from, and is **auto-created and seeded
-from the bundled demo** on first run:
+to an initially empty `./cogmap` under the directory you run from:
 
 ```
 cogmap/                              the workspace (created in your working dir)
@@ -68,6 +67,8 @@ cogmap/                              the workspace (created in your working dir)
 
 Relocate the workspace with `COGMAP_APP` (or the finer `COGMAP_SOURCES` /
 `COGMAP_WORK` / `COGMAP_OUTPUT`; legacy `OSLER_*` names still accepted).
+The synthetic corpus is available only through `refresh.py --demo`, which seeds a
+separate `./cogmap-demo` workspace.
 
 ## Prerequisites
 
@@ -82,9 +83,10 @@ CogMap is a **coding agent skill**, not a standalone app you run by hand:
 
 1. Install the skill in your agent (see below), or open this checkout in the agent.
 2. Tell the agent: *"build the knowledge base"* (or *"refresh the knowledge base"*).
-   On first run it seeds `./cogmap` from the demo and renders it.
-3. To use your own notes, tell the agent *"add my notes from `<path/or/paste>`"* —
-   it writes them into `cogmap/sources/`, removes the demo corpus, and refreshes.
+   It creates an empty real workspace at `./cogmap`.
+3. Tell the agent *"add my notes from `<path/or/paste>`"* — it writes them into
+   `cogmap/sources/` and refreshes. To evaluate the synthetic example instead, run
+   `refresh.py --demo`; demo state and output stay under `cogmap-demo/`.
 4. Open `cogmap/output/knowledge-base-viz.html` when the agent reports completion
    (the agent prints the exact workspace path on every run).
 5. To share the result from a GitHub-backed repo, ask the agent to publish it to
@@ -168,8 +170,8 @@ python cogmap-app/tools/sync_skill.py --check   # CI/pre-commit drift check
   results are retained while only missing or invalid batches are re-run.
 - **Idempotent ingestion** — deterministic batch IDs make retries replace the same
   extraction archive rather than duplicating evidence or edge weights.
-- **Foreign-corpus reset** — the first time you swap in your own notes, the demo's
-  resolved/insight artifacts are cleared so your corpus doesn't inherit demo
-  categories.
+- **Demo isolation** — synthetic sources, state, and output live only in the
+  explicit `cogmap-demo/` workspace; real refreshes reject the bundled sample
+  corpus instead of producing a mixed graph.
 - **Name-keyed graph** — concepts/insights are keyed by canonical name, so the
   incremental resolve/synth steps merge cleanly into the existing graph.
